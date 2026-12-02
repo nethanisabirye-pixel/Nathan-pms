@@ -28,3 +28,26 @@ const supabase = createClient(
 
                                       message.textContent = 'Login successful! Welcome to NATHAN PMS.';
                                       });
+                                      const forgotLink = document.querySelector('.forgot');
+
+                                      forgotLink.addEventListener('click', async (event) => {
+                                        event.preventDefault();
+
+                                          const email = document.getElementById('email').value.trim();
+
+                                            if (!email) {
+                                                message.textContent = 'Please enter your email address first.';
+                                                    return;
+                                                      }
+
+                                                        message.textContent = 'Sending password reset email...';
+
+                                                          const { error } = await supabase.auth.resetPasswordForEmail(email);
+
+                                                            if (error) {
+                                                                message.textContent = error.message;
+                                                                    return;
+                                                                      }
+
+                                                                        message.textContent = 'Password reset email sent. Check your inbox.';
+                                                                        });
