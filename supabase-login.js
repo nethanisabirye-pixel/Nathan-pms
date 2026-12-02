@@ -42,7 +42,10 @@ const supabase = createClient(
 
                                                         message.textContent = 'Sending password reset email...';
 
-                                                          const { error } = await supabase.auth.resetPasswordForEmail(email);
+                                                          const { error } = await supabase.auth.resetPasswordForEmail(email, {
+                                                              redirectTo: 'https://nethanisabirye-pixel.github.io/Nathan-pms/reset-password.html'
+                                                              });
+                                                          })
 
                                                             if (error) {
                                                                 message.textContent = error.message;
