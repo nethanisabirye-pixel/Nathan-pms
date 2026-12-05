@@ -23,29 +23,33 @@ const supabase = createClient(
                       password
                         });
 
-                          message.textContent = error
-                              ? error.message
-                                  : 'Login successful! Welcome to NATHAN PMS.';
-                                  });
+                          if (error) {
+                              message.textContent = error.message;
+                                } else {
+                                    message.textContent = 'Login successful! Opening dashboard...';
+                                        window.location.href = './dashboard.html';
+                                          }
+                                          });
 
-                                  forgotLink.addEventListener('click', async (event) => {
-                                    event.preventDefault();
+                                          forgotLink.addEventListener('click', async (event) => {
+                                            event.preventDefault();
 
-                                      const email = document.getElementById('email').value.trim();
+                                              const email = document.getElementById('email').value.trim();
 
-                                        if (!email) {
-                                            message.textContent = 'Please enter your email address first.';
-                                                return;
-                                                  }
+                                                if (!email) {
+                                                    message.textContent = 'Please enter your email address first.';
+                                                        return;
+                                                          }
 
-                                                    message.textContent = 'Sending password reset email...';
+                                                            message.textContent = 'Sending password reset email...';
 
-                                                      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-                                                          redirectTo: 'https://nethanisabirye-pixel.github.io/Nathan-pms/reset-password.html'
-                                                            });
+                                                              const { error } = await supabase.auth.resetPasswordForEmail(email, {
+                                                                  redirectTo: 'https://nethanisabirye-pixel.github.io/Nathan-pms/reset-password.html'
+                                                                    });
 
-                                                              message.textContent = error
-                                                                  ? error.message
-                                                                      : 'Password reset email sent. Check your inbox.';
-                                                                      });
+                                                                      message.textContent = error
+                                                                          ? error.message
+                                                                              : 'Password reset email sent. Check your inbox.';
+                                                                              });
+                                                                              
                                                                       
