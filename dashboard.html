@@ -1,0 +1,215 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NATHAN PMS | Hotel Management</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f5f9;color:#202b3c}
+header{background:#142b49;color:white;padding:17px 20px;display:flex;justify-content:space-between;align-items:center}
+header h2{margin:0;font-size:20px}
+header small{color:#cbd5e1}
+.layout{display:flex;min-height:calc(100vh - 60px)}
+nav{width:225px;background:#10233d;color:white;padding:18px 12px;flex-shrink:0}
+nav button{display:block;width:100%;padding:13px 12px;margin:4px 0;border:0;border-radius:7px;text-align:left;background:transparent;color:#dbe5f2;font-size:14px;cursor:pointer}
+nav button.active,nav button:hover{background:#24466e;color:white}
+main{padding:22px;width:100%;min-width:0}
+h1{font-size:23px;margin:0 0 6px}
+.sub{color:#718096;font-size:13px;margin-bottom:22px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:14px}
+.card{background:white;padding:17px;border-radius:10px;border:1px solid #e5eaf0}
+.card p{color:#718096;font-size:13px;margin:0 0 12px}
+.card strong{font-size:25px}
+.panel{background:white;border:1px solid #e5eaf0;border-radius:10px;padding:18px;margin-top:18px}
+.panel h3{margin:0 0 15px;font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:12px 9px;border-bottom:1px solid #edf0f4;text-align:left}
+th{color:#718096;font-weight:600}
+.status{padding:5px 8px;border-radius:20px;background:#e6f6ed;color:#187344;font-size:11px}
+button.action{background:#1c5b91;color:white;border:0;padding:10px 14px;border-radius:6px;cursor:pointer}
+button.action:hover{background:#143f67}
+.section{display:none}
+.section.active{display:block}
+.dept-grid{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));gap:12px}
+.dept{background:white;border:1px solid #e5eaf0;border-radius:9px;padding:17px}
+.dept h3{font-size:15px;margin:0 0 8px}
+.dept p{font-size:12px;color:#718096;margin:0}
+.notice{background:#fff7df;border:1px solid #f1dfa7;padding:12px;border-radius:8px;font-size:12px;color:#72551b;margin-top:18px}
+@media(max-width:750px){
+.layout{display:block}
+nav{width:100%;display:flex;overflow-x:auto;padding:8px}
+nav button{min-width:max-content;width:auto;margin:2px;padding:10px}
+main{padding:15px}
+.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.card{padding:13px}
+.card strong{font-size:21px}
+.dept-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+table{min-width:540px}
+.table-wrap{overflow-x:auto}
+}
+@media(max-width:380px){.dept-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+<div>
+<h2>NATHAN PMS</h2>
+<small>Hotel Management System</small>
+</div>
+<div><small>BA NASA COUNTRY HOTEL</small></div>
+</header>
+
+<div class="layout">
+<nav>
+<button class="active" onclick="showSection('overview',this)">Overview</button>
+<button onclick="showSection('rooms',this)">Rooms</button>
+<button onclick="showSection('reservations',this)">Reservations</button>
+<button onclick="showSection('guests',this)">Guests & Folios</button>
+<button onclick="showSection('departments',this)">Departments</button>
+<button onclick="showSection('inventory',this)">Inventory</button>
+<button onclick="showSection('finance',this)">Finance</button>
+<button onclick="showSection('reports',this)">Reports</button>
+<button onclick="showSection('settings',this)">Settings</button>
+</nav>
+
+<main>
+<section id="overview" class="section active">
+<h1>Management Overview</h1>
+<div class="sub">BA NASA COUNTRY HOTEL · Main Property</div>
+<div class="cards">
+<div class="card"><p>Total Rooms</p><strong>20</strong></div>
+<div class="card"><p>Occupied Rooms</p><strong>0</strong></div>
+<div class="card"><p>Available Rooms</p><strong>20</strong></div>
+<div class="card"><p>Reservations</p><strong>0</strong></div>
+<div class="card"><p>Today's Check-ins</p><strong>0</strong></div>
+<div class="card"><p>Today's Check-outs</p><strong>0</strong></div>
+<div class="card"><p>Open Folios</p><strong>0</strong></div>
+<div class="card"><p>Currency</p><strong>UGX</strong></div>
+</div>
+<div class="panel">
+<h3>Hotel Operations</h3>
+<div class="table-wrap">
+<table>
+<tr><th>Department</th><th>Department</th><th>Status</th></tr>
+<tr><td>Front Office</td><td>FO</td><td><span class="status">Available</span></td></tr>
+<tr><td>Housekeeping</td><td>HK</td><td><span class="status">Available</span></td></tr>
+<tr><td>Restaurant</td><td>REST</td><td><span class="status">Available</span></td></tr>
+<tr><td>Finance & Accounts</td><td>FIN</td><td><span class="status">Available</span></td></tr>
+</table>
+</div>
+</div>
+<div class="notice">Demo dashboard: figures are sample display values and are not yet connected to live hotel records.</div>
+</section>
+
+<section id="rooms" class="section">
+<h1>Room Management</h1>
+<div class="sub">Manage room availability and housekeeping status</div>
+<div class="panel">
+<h3>Room Categories</h3>
+<div class="table-wrap"><table>
+<tr><th>Category</th><th>Rooms</th><th>Base Rate</th></tr>
+<tr><td>Standard</td><td>10</td><td>UGX 100,000</td></tr>
+<tr><td>Deluxe</td><td>5</td><td>Not configured</td></tr>
+<tr><td>Family</td><td>2</td><td>Not configured</td></tr>
+<tr><td>Executive</td><td>2</td><td>Not configured</td></tr>
+<tr><td>Suite</td><td>1</td><td>Not configured</td></tr>
+</table></div>
+</div>
+<div class="panel">
+<h3>Room 2001</h3>
+<p>Category: Standard</p>
+<p>Status: <span class="status">Vacant · Clean · Operational</span></p>
+</div>
+</section>
+
+<section id="reservations" class="section">
+<h1>Reservations</h1>
+<div class="sub">Manage bookings, arrivals and departures</div>
+<div class="panel">
+<h3>Reservation Management</h3>
+<p>No live reservations are displayed yet.</p>
+<p>Booking sources supported by the backend include direct, telephone, email, walk-in, website, OTA and corporate.</p>
+</div>
+</section>
+
+<section id="guests" class="section">
+<h1>Guests & Folios</h1>
+<div class="sub">Guest records, charges and payments</div>
+<div class="panel">
+<h3>Guest Accounts</h3>
+<p>Guest profiles and folio transactions will appear here after database integration.</p>
+<p>Supported entries: charges, payments, credits and refunds.</p>
+</div>
+</section>
+
+<section id="departments" class="section">
+<h1>Department Management</h1>
+<div class="sub">Hotel-wide departmental operations</div>
+<div class="dept-grid">
+<div class="dept"><h3>Front Office</h3><p>FO · Reception and guest services</p></div>
+<div class="dept"><h3>Reservations</h3><p>RES · Bookings and enquiries</p></div>
+<div class="dept"><h3>Housekeeping</h3><p>HK · Rooms and cleaning</p></div>
+<div class="dept"><h3>Restaurant</h3><p>REST · Food and beverage</p></div>
+<div class="dept"><h3>Bar</h3><p>BAR · Beverage operations</p></div>
+<div class="dept"><h3>Kitchen</h3><p>KIT · Food production</p></div>
+<div class="dept"><h3>Stores & Inventory</h3><p>INV · Stock management</p></div>
+<div class="dept"><h3>Procurement</h3><p>PROC · Purchasing</p></div>
+<div class="dept"><h3>Finance & Accounts</h3><p>FIN · Financial control</p></div>
+<div class="dept"><h3>Human Resources</h3><p>HR · Staff management</p></div>
+<div class="dept"><h3>Maintenance</h3><p>MAINT · Repairs and upkeep</p></div>
+<div class="dept"><h3>Security</h3><p>SEC · Safety and security</p></div>
+<div class="dept"><h3>Sales & Marketing</h3><p>SM · Sales and promotion</p></div>
+<div class="dept"><h3>Management</h3><p>MGT · Hotel administration</p></div>
+</div>
+</section>
+
+<section id="inventory" class="section">
+<h1>Inventory & Procurement</h1>
+<div class="sub">Stock control, suppliers and purchasing</div>
+<div class="panel"><h3>Stock Management</h3><p>Inventory balances, stock movements and purchase orders will be connected here.</p></div>
+</section>
+
+<section id="finance" class="section">
+<h1>Finance & Accounts</h1>
+<div class="sub">Hotel revenue, expenses and financial control · UGX</div>
+<div class="cards">
+<div class="card"><p>Revenue</p><strong>UGX 0</strong></div>
+<div class="card"><p>Expenses</p><strong>UGX 0</strong></div>
+<div class="card"><p>Payments</p><strong>UGX 0</strong></div>
+<div class="card"><p>Outstanding</p><strong>UGX 0</strong></div>
+</div>
+<div class="panel"><h3>Financial Records</h3><p>Live financial figures will appear after integration with the hotel database.</p></div>
+</section>
+
+<section id="reports" class="section">
+<h1>Reports & Night Audit</h1>
+<div class="sub">Operational and financial reporting</div>
+<div class="panel"><h3>Reports</h3><p>Daily revenue, occupancy, cashier, department and night audit reports will be available here.</p></div>
+</section>
+
+<section id="settings" class="section">
+<h1>System Settings</h1>
+<div class="sub">Property and system administration</div>
+<div class="panel">
+<h3>Current Property</h3>
+<p>BA NASA COUNTRY HOTEL - Main Property</p>
+<p>Currency: UGX</p>
+<p>Rooms: 20</p>
+<p>System: NATHAN PMS</p>
+</div>
+</section>
+</main>
+</div>
+
+<script>
+function showSection(id,button){
+document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+button.classList.add('active');
+}
+</script>
+</body>
+</html>
