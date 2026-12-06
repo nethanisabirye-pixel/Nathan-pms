@@ -490,6 +490,14 @@ reservationsSection.appendChild(reservationFormPanel);
       Confirm Booking
     </button>
   ` : ''}
+  ${booking.reservation_status === 'confirmed' ? `
+    <button
+      type="button"
+      class="check-in-btn"
+      data-reservation-id="${escapeHTML(booking.id)}">
+      Check In Guest
+    </button>
+  ` : ''}
 </td>
           <td>${guestCount}</td>
           <td>${escapeHTML(booking.booking_source)}</td>
@@ -498,30 +506,49 @@ reservationsSection.appendChild(reservationFormPanel);
     }).join('') ||
       '<tr><td colspan="9">No reservations recorded yet.</td></tr>';
 reservationBody.addEventListener('click', async event => {
-  const button = event.target.closest('.confirm-reservation-btn');
+  const button = event.target.closest(
+    '.confirm-reservation-btn, .check-in-btn'
+  );
 
   if (!button) return;
 
   const reservationId = button.dataset.reservationId;
+  const isCheckIn = button.classList.contains('check-in-btn');
 
-  button.disabled = true;
-  button.textContent = 'Confirming...';
-
-  const { data, error } = await supabase.rpc(
-    'confirm_hotel_reservation',
-    { p_reservation_id: reservationId }
-  );
-
-  if (error) {
-    button.disabled = false;
-    button.textContent = 'Confirm Booking';
-    reservationStatus.textContent =
-      'Confirmation failed: ' + error.message;
+  if (isCheckIn &&
+      !window.confirm('Check this guest in and open their folio?')) {
     return;
   }
 
-  reservationStatus.textContent =
-    'Booking confirmed successfully! Refreshing register...';
+  button.disabled = true;
+  button.textContent = isCheckIn ? 'Checking in...' : 'Confirming...';
+
+  const functionName = isCheckIn
+    ? 'check_in_reservation'
+    : 'confirm_hotel_reservation';
+
+  const functionArgs = isCheckIn
+    ? {
+        p_business_id: BUSINESS_ID,
+        p_reservation_id: reservationId
+      }
+    : {
+        p_reservation_id: reservationId
+      };
+
+  const { error } = await supabase.rpc(functionName, functionArgs);
+
+  if (error) {
+    button.disabled = false;
+    button.textContent = isCheckIn ? 'Check In Guest' : 'Confirm Booking';
+    reservationStatus.textContent =
+      'Operation failed: ' + error.message;
+    return;
+  }
+
+  reservationStatus.textContent = isCheckIn
+    ? 'Guest checked in successfully! Folio opened. Refreshing...'
+    : 'Booking confirmed successfully! Refreshing...';
 
   setTimeout(() => window.location.reload(), 1200);
 });
