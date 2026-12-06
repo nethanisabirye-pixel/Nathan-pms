@@ -696,11 +696,11 @@ reservationBody.addEventListener('click', async event => {
 <td>
   ${f.folio_number === 'FOL-E1FA6D112389' &&
     f.folio_status === 'open' &&
-    Number(f.outstanding_balance || 0) === 0 ? `
+    Number(f.outstanding_balance || 0) === 100000 ? `
     <button type="button"
-      class="post-demo-room-charge"
+      class="post-demo-cash-payment"
       data-folio-id="${escapeHTML(f.folio_id)}">
-      Post UGX 100,000 Room Charge
+      Record UGX 50,000 Cash Payment
     </button>
   ` : '—'}
 </td>
@@ -714,39 +714,55 @@ reservationBody.addEventListener('click', async event => {
     document.getElementById('refreshFoliosBtn')
       .addEventListener('click', loadFolios);
     folioBody.addEventListener('click', async event => {
-      const button = event.target.closest('.post-demo-room-charge');
-      if (!button) return;
+      const button = event.target.closest(
+  '.post-demo-room-charge, .post-demo-cash-payment'
+);
+if (!button) return;
+
+const isCashPayment = button.classList.contains(
+  'post-demo-cash-payment'
+);
 
       if (!window.confirm(
-        'Post one night Standard Room charge of UGX 100,000 to Alex Demo Guest?'
-      )) return;
+  isCashPayment
+    ? 'Record UGX 50,000 cash payment from Alex Demo Guest?'
+    : 'Post one night Standard Room charge of UGX 100,000 to Alex Demo Guest?'
+)) return;
 
       button.disabled = true;
-      button.textContent = 'Posting...';
+      button.textContent = isCashPayment ? 'Recording payment...' : 'Posting...';
 
-      const { data, error } = await supabase.rpc(
-        'post_guest_folio_entry',
-        {
-          p_business_id: BUSINESS_ID,
-          p_folio_id: button.dataset.folioId,
-          p_entry_type: 'charge',
-          p_description: 'One night Standard Room accommodation — Room 2001',
-          p_amount: 100000,
-          p_department: 'FO',
-          p_payment_method: null,
-          p_reference_number: 'NTH-A4566864C5'
-        }
-      );
+      const { data, error } = await const { data, error } = await supabase.rpc(
+  'post_guest_folio_entry',
+  {
+    p_business_id: BUSINESS_ID,
+    p_folio_id: button.dataset.folioId,
+    p_entry_type: isCashPayment ? 'payment' : 'charge',
+    p_description: isCashPayment
+      ? 'Partial cash payment received from Alex Demo Guest'
+      : 'One night Standard Room accommodation — Room 2001',
+    p_amount: isCashPayment ? 50000 : 100000,
+    p_department: 'FO',
+    p_payment_method: isCashPayment ? 'cash' : null,
+    p_reference_number: 'NTH-A4566864C5'
+  }
+);
 
-      if (error) {
-        button.disabled = false;
-        button.textContent = 'Post UGX 100,000 Room Charge';
-        folioStatus.textContent = 'Charge failed: ' + error.message;
-        return;
-      }
+     if (error) {
+  button.disabled = false;
+  button.textContent = isCashPayment
+    ? 'Record UGX 50,000 Cash Payment'
+    : 'Post UGX 100,000 Room Charge';
 
-      folioStatus.textContent =
-        'Room charge posted successfully. Refreshing folio...';
+  folioStatus.textContent =
+    (isCashPayment ? 'Payment failed: ' : 'Charge failed: ') +
+    error.message;
+  return;
+}
+
+      folioStatus.textContent = isCashPayment
+  ? 'UGX 50,000 cash payment recorded. Refreshing folio...'
+  : 'Room charge posted successfully. Refreshing folio...';
 
       await loadFolios();
     });
