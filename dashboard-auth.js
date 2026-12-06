@@ -634,7 +634,75 @@ reservationBody.addEventListener('click', async event => {
     }
 
     await loadGuests();
+    // LIVE GUEST FOLIO REGISTER
+    const folioPanel = document.createElement('div');
+    folioPanel.className = 'panel';
 
+    folioPanel.innerHTML = `
+      <h3>Live Guest Folio Register</h3>
+      <p id="folioConnectionStatus">Loading guest accounts...</p>
+      <button type="button" id="refreshFoliosBtn">Refresh Folios</button>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Folio No.</th>
+              <th>Guest</th>
+              <th>Booking Ref</th>
+              <th>Arrival</th>
+              <th>Departure</th>
+              <th>Balance (UGX)</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="liveFoliosBody"></tbody>
+        </table>
+      </div>
+    `;
+
+    guestsSection.appendChild(folioPanel);
+
+    const folioStatus = document.getElementById('folioConnectionStatus');
+    const folioBody = document.getElementById('liveFoliosBody');
+
+    async function loadFolios() {
+      folioStatus.textContent = 'Loading guest folios...';
+
+      const { data: folios, error } = await supabase.rpc(
+        'list_guest_folios',
+        {
+          p_business_id: BUSINESS_ID,
+          p_property_id: PROPERTY_ID,
+          p_limit: 50,
+          p_offset: 0
+        }
+      );
+
+      if (error) {
+        folioStatus.textContent = 'Folio loading error: ' + error.message;
+        return;
+      }
+
+      folioBody.innerHTML = (folios || []).map(f => `
+        <tr>
+          <td>${escapeHTML(f.folio_number)}</td>
+          <td>${escapeHTML(f.guest_name)}</td>
+          <td>${escapeHTML(f.booking_reference)}</td>
+          <td>${escapeHTML(f.arrival_date)}</td>
+          <td>${escapeHTML(f.departure_date)}</td>
+          <td>${Number(f.outstanding_balance || 0).toLocaleString('en-US')}</td>
+          <td>${escapeHTML(f.folio_status)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="7">No guest folios found yet. Check in a guest to open a folio.</td></tr>';
+
+      folioStatus.textContent =
+        `Connected successfully: ${(folios || []).length} guest folios loaded.`;
+    }
+
+    document.getElementById('refreshFoliosBtn')
+      .addEventListener('click', loadFolios);
+
+    await loadFolios();
     document.getElementById('demoGuestForm').addEventListener('submit', async event => {
       event.preventDefault();
 
