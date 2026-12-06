@@ -34,6 +34,277 @@ if (error || !data.session) {
   const roomsSection = document.getElementById('rooms');
   const reservationsSection = document.getElementById('reservations');
 
+  // LIVE RESERVATION CREATION
+  const reservationFormPanel = document.createElement('div');
+  reservationFormPanel.className = 'panel';
+
+  reservationFormPanel.innerHTML = `
+    <h3>Create a Live Reservation</h3>
+    <p id="bookingFormConnection">Loading guests, rooms and rates...</p>
+
+    <form id="demoReservationForm"
+      style="display:grid;gap:12px;max-width:650px;">
+
+      <label>Guest
+        <select name="guest_id" id="bookingGuest" required
+          style="width:100%;padding:10px;">
+          <option value="">Loading guests...</option>
+        </select>
+      </label>
+
+      <label>Available room
+        <select name="room_id" id="bookingRoom" required
+          style="width:100%;padding:10px;">
+          <option value="">Loading rooms...</option>
+        </select>
+      </label>
+
+      <label>Nightly rate (UGX)
+        <input name="nightly_rate" id="bookingRate"
+          type="number" min="1" step="1" required
+          style="width:100%;padding:10px;">
+      </label>
+
+      <label>Arrival date
+        <input name="arrival_date" id="bookingArrival"
+          type="date" required style="width:100%;padding:10px;">
+      </label>
+
+      <label>Departure date
+        <input name="departure_date" id="bookingDeparture"
+          type="date" required style="width:100%;padding:10px;">
+      </label>
+
+      <label>Adults
+        <input name="adults" type="number" min="1"
+          value="1" required style="width:100%;padding:10px;">
+      </label>
+
+      <label>Children
+        <input name="children" type="number" min="0"
+          value="0" required style="width:100%;padding:10px;">
+      </label>
+
+      <label>Booking source
+        <select name="booking_source" required
+          style="width:100%;padding:10px;">
+          <option value="direct">Direct</option>
+          <option value="telephone">Telephone</option>
+          <option value="email">Email</option>
+          <option value="walk_in">Walk-in</option>
+          <option value="website">Website</option>
+          <option value="OTA">Online Travel Agency</option>
+          <option value="corporate">Corporate</option>
+          <option value="other">Other</option>
+        </select>
+      </label>
+
+      <label>Special requests (optional)
+        <textarea name="special_requests" rows="3"
+          style="width:100%;padding:10px;"></textarea>
+      </label>
+
+      <button type="submit" id="saveReservationButton">
+        Save Reservation
+      </button>
+
+      <p id="bookingFormStatus"></p>
+    </form>
+  `;
+
+  reservationsSection.insertBefore(
+    reservationFormPanel,
+    reservationPanel
+  );
+
+  const bookingForm = document.getElementById('demoReservationForm');
+  const bookingGuest = document.getElementById('bookingGuest');
+  const bookingRoom = document.getElementById('bookingRoom');
+  const bookingRate = document.getElementById('bookingRate');
+  const bookingConnection = document.getElementById('bookingFormConnection');
+  const bookingStatus = document.getElementById('bookingFormStatus');
+
+  const kampalaDate = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Kampala',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date());
+
+  document.getElementById('bookingArrival').min = kampalaDate;
+  document.getElementById('bookingDeparture').min = kampalaDate;
+
+  const roomRateById = new Map();
+
+  // Load registered guests
+  const { data: bookingGuests, error: bookingGuestError } = await supabase
+    .from('guest_profiles')
+    .select('id, full_name, phone')
+    .eq('business_id', BUSINESS_ID)
+    .order('full_name');
+
+  if (bookingGuestError) {
+    bookingConnection.textContent =
+      'Guest loading error: ' + bookingGuestError.message;
+  } else {
+    bookingGuest.innerHTML =
+      '<option value="">Select a guest</option>' +
+      (bookingGuests || []).map(g => `
+        <option value="${escapeHTML(g.id)}">
+          ${escapeHTML(g.full_name)} — ${escapeHTML(g.phone)}
+        </option>
+      `).join('');
+  }
+
+  // Load room category rates
+  const { data: bookingCategories, error: categoryError } = await supabase
+    .from('room_categories')
+    .select('id, category_name, base_rate, currency')
+    .eq('business_id', BUSINESS_ID)
+    .eq('property_id', PROPERTY_ID)
+    .eq('status', 'active');
+
+  if (categoryError) {
+    bookingConnection.textContent =
+      'Rate loading error: ' + categoryError.message;
+  }
+
+  const categoryById = new Map(
+    (bookingCategories || []).map(c => [c.id, c])
+  );
+
+  // Load bookable rooms and their category rates
+  const { data: bookingRooms, error: bookingRoomError } = await supabase
+    .from('rooms')
+    .select(`
+      id,
+      room_number,
+      room_category_id,
+      custom_rate,
+      room_status,
+      housekeeping_status,
+      maintenance_status
+    `)
+    .eq('business_id', BUSINESS_ID)
+    .eq('property_id', PROPERTY_ID)
+    .eq('room_status', 'vacant')
+    .eq('housekeeping_status', 'clean')
+    .eq('maintenance_status', 'operational')
+    .order('room_number');
+
+  if (bookingRoomError) {
+    bookingConnection.textContent =
+      'Room loading error: ' + bookingRoomError.message;
+  } else {
+    const bookableRooms = (bookingRooms || []).filter(room => {
+      const category = categoryById.get(room.room_category_id);
+      const rate = room.custom_rate ?? category?.base_rate;
+      return category && Number(rate) > 0;
+    });
+
+    bookingRoom.innerHTML =
+      '<option value="">Select a room</option>' +
+      bookableRooms.map(room => {
+        const category = categoryById.get(room.room_category_id);
+        const rate = Number(room.custom_rate ?? category.base_rate);
+
+        roomRateById.set(room.id, rate);
+
+        return `
+          <option value="${escapeHTML(room.id)}">
+            Room ${escapeHTML(room.room_number)} —
+            ${escapeHTML(category.category_name)} —
+            UGX ${rate.toLocaleString('en-UG')}
+          </option>
+        `;
+      }).join('');
+
+    bookingConnection.textContent =
+      `${(bookingGuests || []).length} guests and ` +
+      `${bookableRooms.length} bookable rooms loaded.`;
+  }
+
+  // Automatically fill the selected room's nightly rate
+  bookingRoom.addEventListener('change', () => {
+    bookingRate.value =
+      roomRateById.get(bookingRoom.value) || '';
+  });
+
+  // Save reservation through the database function
+  bookingForm.addEventListener('submit', async event => {
+    event.preventDefault();
+
+    const button = document.getElementById('saveReservationButton');
+    const values = new FormData(bookingForm);
+
+    const guestId = String(values.get('guest_id'));
+    const roomId = String(values.get('room_id'));
+    const arrival = String(values.get('arrival_date'));
+    const departure = String(values.get('departure_date'));
+    const rate = Number(values.get('nightly_rate'));
+    const adults = Number(values.get('adults'));
+    const children = Number(values.get('children'));
+
+    if (!guestId || !roomId) {
+      bookingStatus.textContent = 'Please select a guest and room.';
+      return;
+    }
+
+    if (departure <= arrival) {
+      bookingStatus.textContent =
+        'Departure must be later than arrival.';
+      return;
+    }
+
+    if (!Number.isFinite(rate) || rate <= 0) {
+      bookingStatus.textContent =
+        'Please enter a valid nightly rate.';
+      return;
+    }
+
+    if (!Number.isInteger(adults) || adults < 1 ||
+        !Number.isInteger(children) || children < 0) {
+      bookingStatus.textContent =
+        'Please enter valid guest numbers.';
+      return;
+    }
+
+    button.disabled = true;
+    bookingStatus.textContent = 'Saving reservation...';
+
+    const { data: newReservation, error: createError } =
+      await supabase.rpc('create_hotel_reservation', {
+        p_business_id: BUSINESS_ID,
+        p_property_id: PROPERTY_ID,
+        p_guest_id: guestId,
+        p_arrival_date: arrival,
+        p_departure_date: departure,
+        p_room_ids: [roomId],
+        p_nightly_rates: [rate],
+        p_adults: adults,
+        p_children: children,
+        p_booking_source: String(values.get('booking_source')),
+        p_special_requests:
+          String(values.get('special_requests')).trim() || null
+      });
+
+    button.disabled = false;
+
+    if (createError) {
+      bookingStatus.textContent =
+        'Reservation failed: ' + createError.message;
+      return;
+    }
+
+    bookingStatus.textContent =
+      'Reservation saved! Reference ID: ' + newReservation +
+      '. Refreshing the live register...';
+
+    bookingForm.reset();
+
+    setTimeout(() => window.location.reload(), 1500);
+  });
+
   // LIVE ROOM REGISTER
   const roomPanel = document.createElement('div');
   roomPanel.className = 'panel';
