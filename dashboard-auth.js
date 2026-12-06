@@ -732,7 +732,7 @@ const isCashPayment = button.classList.contains(
       button.disabled = true;
       button.textContent = isCashPayment ? 'Recording payment...' : 'Posting...';
 
-      const { data, error } = await const { data, error } = await supabase.rpc(
+      const { data, error } = await supabase.rpc(
   'post_guest_folio_entry',
   {
     p_business_id: BUSINESS_ID,
