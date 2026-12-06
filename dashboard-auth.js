@@ -314,6 +314,7 @@ reservationsSection.appendChild(reservationFormPanel);
           <tr>
             <th>Room</th>
             <th>Status</th>
+            <th>Action</th>
             <th>Housekeeping</th>
             <th>Maintenance</th>
           </tr>
@@ -692,6 +693,17 @@ reservationBody.addEventListener('click', async event => {
           <td>${escapeHTML(f.departure_date)}</td>
           <td>${Number(f.outstanding_balance || 0).toLocaleString('en-US')}</td>
           <td>${escapeHTML(f.folio_status)}</td>
+<td>
+  ${f.folio_number === 'FOL-E1FA6D112389' &&
+    f.folio_status === 'open' &&
+    Number(f.outstanding_balance || 0) === 0 ? `
+    <button type="button"
+      class="post-demo-room-charge"
+      data-folio-id="${escapeHTML(f.folio_id)}">
+      Post UGX 100,000 Room Charge
+    </button>
+  ` : '—'}
+</td>
         </tr>
       `).join('') || '<tr><td colspan="7">No guest folios found yet. Check in a guest to open a folio.</td></tr>';
 
@@ -701,7 +713,43 @@ reservationBody.addEventListener('click', async event => {
 
     document.getElementById('refreshFoliosBtn')
       .addEventListener('click', loadFolios);
+    folioBody.addEventListener('click', async event => {
+      const button = event.target.closest('.post-demo-room-charge');
+      if (!button) return;
 
+      if (!window.confirm(
+        'Post one night Standard Room charge of UGX 100,000 to Alex Demo Guest?'
+      )) return;
+
+      button.disabled = true;
+      button.textContent = 'Posting...';
+
+      const { data, error } = await supabase.rpc(
+        'post_guest_folio_entry',
+        {
+          p_business_id: BUSINESS_ID,
+          p_folio_id: button.dataset.folioId,
+          p_entry_type: 'charge',
+          p_description: 'One night Standard Room accommodation — Room 2001',
+          p_amount: 100000,
+          p_department: 'FO',
+          p_payment_method: null,
+          p_reference_number: 'NTH-A4566864C5'
+        }
+      );
+
+      if (error) {
+        button.disabled = false;
+        button.textContent = 'Post UGX 100,000 Room Charge';
+        folioStatus.textContent = 'Charge failed: ' + error.message;
+        return;
+      }
+
+      folioStatus.textContent =
+        'Room charge posted successfully. Refreshing folio...';
+
+      await loadFolios();
+    });
     await loadFolios();
     document.getElementById('demoGuestForm').addEventListener('submit', async event => {
       event.preventDefault();
