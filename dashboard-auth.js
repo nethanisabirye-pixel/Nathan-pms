@@ -223,4 +223,120 @@ if (error || !data.session) {
     reservationStatus.textContent =
       `Connected successfully: ${bookings.length} live reservations loaded.`;
   }
+
+  // LIVE GUEST REGISTRATION
+  const guestsSection = document.getElementById('guests');
+
+  if (guestsSection) {
+    const guestPanel = document.createElement('div');
+    guestPanel.className = 'panel';
+
+    guestPanel.innerHTML = `
+      <h3>Register a Guest</h3>
+      <form id="demoGuestForm" style="display:grid;gap:10px;max-width:600px;">
+        <label>Full name
+          <input name="full_name" required maxlength="120" placeholder="Guest full name" style="width:100%;padding:10px;">
+        </label>
+        <label>Phone number
+          <input name="phone" required maxlength="30" placeholder="Guest phone" style="width:100%;padding:10px;">
+        </label>
+        <label>Email (optional)
+          <input name="email" type="email" maxlength="160" placeholder="guest@example.com" style="width:100%;padding:10px;">
+        </label>
+        <label>Nationality (optional)
+          <input name="nationality" maxlength="80" placeholder="e.g. Ugandan" style="width:100%;padding:10px;">
+        </label>
+        <button type="submit">Save Guest</button>
+        <p id="guestFormStatus"></p>
+      </form>
+    `;
+
+    guestsSection.appendChild(guestPanel);
+
+    const listPanel = document.createElement('div');
+    listPanel.className = 'panel';
+    listPanel.innerHTML = `
+      <h3>Live Guest Register</h3>
+      <p id="guestConnectionStatus">Loading...</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Phone</th><th>Email</th><th>Nationality</th></tr>
+          </thead>
+          <tbody id="liveGuestsBody"></tbody>
+        </table>
+      </div>
+    `;
+
+    guestsSection.appendChild(listPanel);
+
+    const guestStatus = document.getElementById('guestConnectionStatus');
+    const guestBody = document.getElementById('liveGuestsBody');
+
+    async function loadGuests() {
+      guestStatus.textContent = 'Loading guest records...';
+
+      const { data: guests, error } = await supabase
+        .from('guest_profiles')
+        .select('full_name, phone, email, nationality')
+        .eq('business_id', BUSINESS_ID)
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (error) {
+        guestStatus.textContent = 'Error: ' + error.message;
+        return;
+      }
+
+      guestBody.innerHTML = (guests || []).map(g => `
+        <tr>
+          <td>${escapeHTML(g.full_name)}</td>
+          <td>${escapeHTML(g.phone)}</td>
+          <td>${escapeHTML(g.email)}</td>
+          <td>${escapeHTML(g.nationality)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="4">No guests registered yet.</td></tr>';
+
+      guestStatus.textContent =
+        `Connected successfully: ${(guests || []).length} guests loaded.`;
+    }
+
+    await loadGuests();
+
+    document.getElementById('demoGuestForm').addEventListener('submit', async event => {
+      event.preventDefault();
+
+      const form = event.currentTarget;
+      const button = form.querySelector('button');
+      const status = document.getElementById('guestFormStatus');
+      const values = new FormData(form);
+
+      const guest = {
+        business_id: BUSINESS_ID,
+        full_name: String(values.get('full_name')).trim(),
+        phone: String(values.get('phone')).trim(),
+        email: String(values.get('email')).trim() || null,
+        nationality: String(values.get('nationality')).trim() || null
+      };
+
+      button.disabled = true;
+      status.textContent = 'Saving guest...';
+
+      const { error } = await supabase
+        .from('guest_profiles')
+        .insert(guest);
+
+      button.disabled = false;
+
+      if (error) {
+        status.textContent = 'Could not save guest: ' + error.message;
+        return;
+      }
+
+      status.textContent = 'Guest saved successfully!';
+      form.reset();
+      await loadGuests();
+    });
+  }
+
 }
