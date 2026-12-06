@@ -480,14 +480,51 @@ reservationsSection.appendChild(reservationFormPanel);
           <td>${escapeHTML(booking.arrival_date)}</td>
           <td>${escapeHTML(booking.departure_date)}</td>
           <td>${escapeHTML(roomNumbers || 'Not assigned')}</td>
-          <td>${escapeHTML(booking.reservation_status)}</td>
+          <td>
+  ${escapeHTML(booking.reservation_status)}
+  ${booking.reservation_status === 'pending' ? `
+    <button
+      type="button"
+      class="confirm-reservation-btn"
+      data-reservation-id="${escapeHTML(booking.id)}">
+      Confirm Booking
+    </button>
+  ` : ''}
+</td>
           <td>${guestCount}</td>
           <td>${escapeHTML(booking.booking_source)}</td>
         </tr>
       `;
     }).join('') ||
       '<tr><td colspan="9">No reservations recorded yet.</td></tr>';
+reservationBody.addEventListener('click', async event => {
+  const button = event.target.closest('.confirm-reservation-btn');
 
+  if (!button) return;
+
+  const reservationId = button.dataset.reservationId;
+
+  button.disabled = true;
+  button.textContent = 'Confirming...';
+
+  const { data, error } = await supabase.rpc(
+    'confirm_hotel_reservation',
+    { p_reservation_id: reservationId }
+  );
+
+  if (error) {
+    button.disabled = false;
+    button.textContent = 'Confirm Booking';
+    reservationStatus.textContent =
+      'Confirmation failed: ' + error.message;
+    return;
+  }
+
+  reservationStatus.textContent =
+    'Booking confirmed successfully! Refreshing register...';
+
+  setTimeout(() => window.location.reload(), 1200);
+});
     reservationStatus.textContent =
       `Connected successfully: ${bookings.length} live reservations loaded.`;
   }
