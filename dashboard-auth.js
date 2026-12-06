@@ -112,10 +112,7 @@ if (error || !data.session) {
     </form>
   `;
 
-  reservationsSection.insertBefore(
-    reservationFormPanel,
-    reservationPanel
-  );
+reservationsSection.appendChild(reservationFormPanel);
 
   const bookingForm = document.getElementById('demoReservationForm');
   const bookingGuest = document.getElementById('bookingGuest');
