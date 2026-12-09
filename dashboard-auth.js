@@ -173,15 +173,7 @@ reservationsSection.appendChild(reservationFormPanel);
   // Load bookable rooms and their category rates
   const { data: bookingRooms, error: bookingRoomError } = await supabase
     .from('rooms')
-    .select(`
-      id,
-      room_number,
-      room_category_id,
-      custom_rate,
-      room_status,
-      housekeeping_status,
-      maintenance_status
-    `)
+    .select('id, room_number, room_status, housekeeping_status, maintenance_status')
     .eq('business_id', BUSINESS_ID)
     .eq('property_id', PROPERTY_ID)
     .eq('room_status', 'vacant')
@@ -313,14 +305,14 @@ reservationsSection.appendChild(reservationFormPanel);
         <thead>
           <tr>
             <th>Room</th>
-            <th>Status</th>
-            <th>Action</th>
-            <th>Housekeeping</th>
-            <th>Maintenance</th>
+<th>Occupancy</th>
+<th>Housekeeping</th>
+<th>Update</th>
+<th>Maintenance</th>
           </tr>
         </thead>
         <tbody id="liveRoomsBody">
-          <tr><td colspan="4">Loading...</td></tr>
+          <tr><td colspan="5">Loading...</td></tr>
         </tbody>
       </table>
     </div>
@@ -340,19 +332,68 @@ reservationsSection.appendChild(reservationFormPanel);
   if (roomError) {
     roomStatus.textContent = 'Room connection error: ' + roomError.message;
     roomBody.innerHTML =
-      '<tr><td colspan="4">Unable to load rooms.</td></tr>';
+      '<tr><td colspan="5">Unable to load rooms.</td></tr>';
   } else {
     const list = rooms || [];
 
     roomBody.innerHTML = list.map(room => `
-      <tr>
-        <td>${escapeHTML(room.room_number)}</td>
-        <td>${escapeHTML(room.room_status)}</td>
-        <td>${escapeHTML(room.housekeeping_status)}</td>
-        <td>${escapeHTML(room.maintenance_status)}</td>
-      </tr>
-    `).join('') || '<tr><td colspan="4">No rooms found.</td></tr>';
+  <tr>
+    <td>${escapeHTML(room.room_number)}</td>
+    <td>${escapeHTML(room.room_status)}</td>
+    <td>
+      <select class="housekeeping-status-select"
+        data-room-id="${escapeHTML(room.id)}">
+        <option value="clean" ${room.housekeeping_status === 'clean' ? 'selected' : ''}>Clean</option>
+        <option value="dirty" ${room.housekeeping_status === 'dirty' ? 'selected' : ''}>Dirty</option>
+        <option value="cleaning" ${room.housekeeping_status === 'cleaning' ? 'selected' : ''}>Cleaning</option>
+        <option value="inspected" ${room.housekeeping_status === 'inspected' ? 'selected' : ''}>Inspected</option>
+      </select>
+    </td>
+    <td>
+      <button type="button"
+        class="update-housekeeping-btn"
+        data-room-id="${escapeHTML(room.id)}">
+        Save
+      </button>
+    </td>
+    <td>${escapeHTML(room.maintenance_status)}</td>
+  </tr>
+`).join('') || '<tr><td colspan="5">No rooms found.</td></tr>';
+roomBody.addEventListener('click', async (event) => {
+  const button = event.target.closest('.update-housekeeping-btn');
+  if (!button) return;
 
+  const row = button.closest('tr');
+  const select = row.querySelector('.housekeeping-status-select');
+
+  if (!select) return;
+
+  button.disabled = true;
+  button.textContent = 'Saving...';
+
+  const { error } = await supabase.rpc(
+    'update_room_housekeeping_status',
+    {
+      p_business_id: BUSINESS_ID,
+      p_property_id: PROPERTY_ID,
+      p_room_id: button.dataset.roomId,
+      p_housekeeping_status: select.value
+    }
+  );
+
+  if (error) {
+    roomStatus.textContent = 'Housekeeping update failed: ' + error.message;
+    button.disabled = false;
+    button.textContent = 'Save';
+    return;
+  }
+
+  roomStatus.textContent =
+    'Room ' + button.dataset.roomId +
+    ' housekeeping updated to ' + select.value + '.';
+
+  button.textContent = 'Saved';
+});
     roomStatus.textContent =
       `Connected successfully: ${list.length} live rooms loaded.`;
 
