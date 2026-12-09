@@ -318,13 +318,72 @@ reservationsSection.appendChild(reservationFormPanel);
     </div>
   `;
   roomsSection.appendChild(roomPanel);
+// MAINTENANCE MANAGEMENT
+const maintenancePanel = document.createElement('div');
+maintenancePanel.className = 'panel';
 
+maintenancePanel.innerHTML = `
+  <h3>Maintenance Management</h3>
+  <p id="maintenanceStatus">Loading maintenance records...</p>
+
+  <form id="maintenanceRequestForm"
+    style="display:grid;gap:12px;max-width:650px;">
+
+    <label>Room
+      <select id="maintenanceRoom" required>
+        <option value="">Select room</option>
+      </select>
+    </label>
+
+    <label>Issue title
+      <input id="maintenanceTitle"
+        type="text"
+        required
+        placeholder="e.g. Leaking bathroom tap">
+    </label>
+
+    <label>Description
+      <textarea id="maintenanceDescription"
+        placeholder="Describe the fault"></textarea>
+    </label>
+
+    <label>Priority
+      <select id="maintenancePriority">
+        <option value="low">Low</option>
+        <option value="medium" selected>Medium</option>
+        <option value="high">High</option>
+        <option value="urgent">Urgent</option>
+      </select>
+    </label>
+
+    <button type="submit">Report Maintenance Issue</button>
+  </form>
+
+  <h4>Maintenance Requests</h4>
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Room</th>
+          <th>Issue</th>
+          <th>Priority</th>
+          <th>Status / Update</th>
+        </tr>
+      </thead>
+      <tbody id="maintenanceRequestsBody">
+        <tr><td colspan="4">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+`;
+
+roomsSection.appendChild(maintenancePanel);
   const roomStatus = document.getElementById('roomConnectionStatus');
   const roomBody = document.getElementById('liveRoomsBody');
 
   const { data: rooms, error: roomError } = await supabase
     .from('rooms')
-    .select('room_number, room_status, housekeeping_status, maintenance_status')
+    .select('id, room_number, room_status, housekeeping_status, maintenance_status')
     .eq('business_id', BUSINESS_ID)
     .eq('property_id', PROPERTY_ID)
     .order('room_number');
@@ -408,6 +467,145 @@ roomBody.addEventListener('click', async (event) => {
              r.maintenance_status === 'operational'
       ).length;
     }
+    // LOAD ROOMS INTO MAINTENANCE FORM
+    const maintenanceRoomSelect =
+      document.getElementById('maintenanceRoom');
+
+    maintenanceRoomSelect.innerHTML =
+      '<option value="">Select room</option>' +
+      list.map(room => `
+        <option value="${escapeHTML(room.id)}">
+          Room ${escapeHTML(room.room_number)}
+        </option>
+      `).join('');
+
+    // LOAD MAINTENANCE REQUESTS
+    const maintenanceStatus =
+      document.getElementById('maintenanceStatus');
+
+    const maintenanceBody =
+      document.getElementById('maintenanceRequestsBody');
+
+    const { data: maintenanceRequests, error: maintenanceError } =
+      await supabase
+        .from('maintenance_requests')
+        .select('id, room_id, issue_title, priority, status')
+        .eq('business_id', BUSINESS_ID)
+        .eq('property_id', PROPERTY_ID)
+        .order('reported_at', { ascending: false });
+
+    if (maintenanceError) {
+      maintenanceStatus.textContent =
+        'Maintenance loading error: ' + maintenanceError.message;
+    } else {
+      const requests = maintenanceRequests || [];
+
+      maintenanceBody.innerHTML = requests.map(request => {
+        const room = list.find(r => r.id === request.room_id);
+
+        return `
+          <tr>
+            <td>${room ? escapeHTML(room.room_number) : 'Unknown'}</td>
+            <td>${escapeHTML(request.issue_title)}</td>
+            <td>${escapeHTML(request.priority)}</td>
+            <td>
+  <select class="maintenance-progress-select"
+    data-request-id="${escapeHTML(request.id)}">
+    <option value="pending" ${request.status === 'pending' ? 'selected' : ''}>Pending</option>
+    <option value="in_progress" ${request.status === 'in_progress' ? 'selected' : ''}>In Progress</option>
+    <option value="completed" ${request.status === 'completed' ? 'selected' : ''}>Completed</option>
+    <option value="cancelled" ${request.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
+  </select>
+  <button type="button"
+    class="save-maintenance-progress"
+    data-request-id="${escapeHTML(request.id)}">
+    Update
+  </button>
+</td>
+          </tr>
+        `;
+      }).join('') ||
+        '<tr><td colspan="4">No maintenance requests yet.</td></tr>';
+
+      maintenanceStatus.textContent =
+        `Connected successfully: ${requests.length} maintenance requests loaded.`;
+    }
+maintenanceBody.addEventListener('click', async (event) => {
+  const button = event.target.closest('.save-maintenance-progress');
+  if (!button) return;
+
+  const row = button.closest('tr');
+  const select = row.querySelector('.maintenance-progress-select');
+  if (!select) return;
+
+  button.disabled = true;
+  button.textContent = 'Updating...';
+
+  const { error } = await supabase.rpc(
+    'update_maintenance_request',
+    {
+      p_business_id: BUSINESS_ID,
+      p_request_id: button.dataset.requestId,
+      p_status: select.value,
+      p_resolution_notes: null
+    }
+  );
+
+  if (error) {
+    maintenanceStatus.textContent =
+      'Maintenance update failed: ' + error.message;
+    button.disabled = false;
+    button.textContent = 'Update';
+    return;
+  }
+
+  maintenanceStatus.textContent =
+    'Maintenance request updated successfully!';
+
+  window.location.reload();
+});
+const maintenanceForm =
+  document.getElementById('maintenanceRequestForm');
+
+maintenanceForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+
+  const submitButton =
+    maintenanceForm.querySelector('button[type="submit"]');
+
+  submitButton.disabled = true;
+  submitButton.textContent = 'Submitting...';
+
+  maintenanceStatus.textContent = 'Submitting maintenance request...';
+
+  const { data, error } = await supabase.rpc(
+    'create_maintenance_request',
+    {
+      p_business_id: BUSINESS_ID,
+      p_property_id: PROPERTY_ID,
+      p_room_id: document.getElementById('maintenanceRoom').value,
+      p_issue_title: document.getElementById('maintenanceTitle').value,
+      p_issue_description: document.getElementById('maintenanceDescription').value,
+      p_priority: document.getElementById('maintenancePriority').value
+    }
+  );
+
+  if (error) {
+    maintenanceStatus.textContent =
+      'Maintenance submission failed: ' + error.message;
+
+    submitButton.disabled = false;
+    submitButton.textContent = 'Report Maintenance Issue';
+    return;
+  }
+
+  maintenanceStatus.textContent =
+    'Maintenance request submitted successfully!';
+
+  maintenanceForm.reset();
+
+  setTimeout(() => window.location.reload(), 1500);
+});
   }
 
   // LIVE RESERVATION REGISTER
